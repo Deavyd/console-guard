@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name            = "console-guard"
+version         = "0.1.0"
+description     = "Real-time terminal error capture, grouping and display for developers."
+readme          = "README.md"
+requires-python = ">=3.10"
+license         = { text = "MIT" }
+keywords        = ["cli", "errors", "terminal", "logging", "developer-tools", "rich"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Environment :: Console :: Curses",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Topic :: Software Development :: Debuggers",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Terminals",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "rich>=13.0",
+    "click>=8.0",
+]
+
+[project.scripts]
+console-guard = "console_guard.main:main"
+
+[project.urls]
+Homepage   = "https://github.com/yourusername/console-guard"
+Repository = "https://github.com/yourusername/console-guard"
+Issues     = "https://github.com/yourusername/console-guard/issues"
+
+[project.optional-dependencies]
+dev = [
+    "build>=1.2.1",
+    "twine>=5.1.1",
+    "pytest>=8.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["console_guard*"]
