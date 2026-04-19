@@ -24,6 +24,7 @@ from rich import box
 
 if TYPE_CHECKING:
     from .detector import ErrorDetector, ErrorGroup
+    from .detector_lang import ProjectContext
 
 console = Console()
 
@@ -40,13 +41,55 @@ C_BORDER  = "bright_black"
 
 # ── Shared helpers ────────────────────────────────────────────────────────────
 
-def _header_text(mode: str) -> Text:
+def _project_text(project: "ProjectContext") -> Text:
+    t = Text()
+    t.append(" ✦ ", style="bold magenta")
+    t.append(_format_project_name(project.language), style="bold cyan")
+
+    if project.framework:
+        t.append(" · ", style=C_DIM)
+        t.append(_format_project_name(project.framework), style="bold green")
+
+    if project.package_manager and project.package_manager != "generic":
+        t.append(" · ", style=C_DIM)
+        t.append(project.package_manager, style="bold yellow")
+
+    if project.version:
+        t.append(" · ", style=C_DIM)
+        t.append(project.version, style=C_DIM)
+
+    if project.dev_command:
+        t.append(" · ", style=C_DIM)
+        t.append(project.dev_command, style="bold white")
+
+    return t
+
+
+def _header_text(mode: str, project: "ProjectContext | None" = None) -> Text:
     now = datetime.now().strftime("%H:%M:%S")
     t = Text()
     t.append("  console-guard ", style="bold white on dark_red")
     t.append(f" {mode} ", style="bold black on yellow")
-    t.append(f"  started {now} ", style=C_DIM)
+    if project and project.language != "generic":
+        t.append(" ", style=C_DIM)
+        t.append_text(_project_text(project))
+        t.append(" ", style=C_DIM)
+        t.append(now, style=C_DIM)
+    else:
+        t.append(f"  started {now} ", style=C_DIM)
     return t
+
+
+def _format_project_name(name: str) -> str:
+    aliases = {
+        "node": "Node.js",
+        "nextjs": "Next.js",
+        "nestjs": "NestJS",
+        "sveltekit": "SvelteKit",
+        "fastapi": "FastAPI",
+        "java": "Java/Kotlin",
+    }
+    return aliases.get(name.lower(), name.title())
 
 
 def _truncate(text: str, width: int = 72) -> str:
@@ -117,9 +160,10 @@ def _stats_panel(detector: "ErrorDetector") -> Panel:
 class DashboardUI:
     """Auto-refreshing table. Call `start()` → feed lines → `stop()`."""
 
-    def __init__(self, detector: "ErrorDetector", refresh_rate: float = 0.5):
+    def __init__(self, detector: "ErrorDetector", refresh_rate: float = 0.5, project: "ProjectContext | None" = None):
         self._det = detector
         self._rate = refresh_rate
+        self._project = project
         self._live: Live | None = None
 
     def _build(self) -> Layout:
@@ -129,7 +173,7 @@ class DashboardUI:
             Layout(name="stats",  size=3),
             Layout(name="table"),
         )
-        layout["header"].update(_header_text("dashboard"))
+        layout["header"].update(_header_text("dashboard", self._project))
         layout["stats"].update(_stats_panel(self._det))
         layout["table"].update(_error_table(self._det))
         return layout
@@ -164,10 +208,13 @@ class DashboardUI:
 class StreamUI:
     """Print every raw line with colour-coding; summary at end."""
 
-    def __init__(self, detector: "ErrorDetector"):
+    def __init__(self, detector: "ErrorDetector", project: "ProjectContext | None" = None):
         self._det = detector
+        self._project = project
 
     def start(self):
+        if self._project and self._project.language != "generic":
+            console.print(_project_text(self._project))
         console.print(_header_text("stream"))
         console.print()
 
@@ -210,9 +257,10 @@ class SplitUI:
 
     LOG_BUFFER_SIZE = 12
 
-    def __init__(self, detector: "ErrorDetector", refresh_rate: float = 0.5):
+    def __init__(self, detector: "ErrorDetector", refresh_rate: float = 0.5, project: "ProjectContext | None" = None):
         self._det   = detector
         self._rate  = refresh_rate
+        self._project = project
         self._lines: list[Text] = []
         self._lock  = threading.Lock()
         self._live: Live | None = None
@@ -241,7 +289,7 @@ class SplitUI:
             Layout(name="errors", ratio=3),
             Layout(name="stats",  size=3),
         )
-        layout["header"].update(_header_text("split"))
+        layout["header"].update(_header_text("split", self._project))
         layout["logs"].update(self._log_panel())
         layout["errors"].update(_error_table(self._det))
         layout["stats"].update(_stats_panel(self._det))

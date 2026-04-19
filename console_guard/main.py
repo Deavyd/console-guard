@@ -31,6 +31,7 @@ from rich.console import Console
 from rich.text import Text
 
 from .detector import ErrorDetector
+from .detector_lang import ProjectContext, detect_project
 from .ui import DashboardUI, StreamUI, SplitUI
 
 console = Console()
@@ -69,14 +70,14 @@ def _save_session(detector: ErrorDetector):
 
 # ── UI factory ────────────────────────────────────────────────────────────────
 
-def _make_ui(name: str, detector: ErrorDetector):
+def _make_ui(name: str, detector: ErrorDetector, project: ProjectContext | None = None):
     name = name.lower()
     if name == "dashboard":
-        return DashboardUI(detector)
+        return DashboardUI(detector, project=project)
     elif name == "stream":
-        return StreamUI(detector)
+        return StreamUI(detector, project=project)
     elif name == "split":
-        return SplitUI(detector)
+        return SplitUI(detector, project=project)
     else:
         raise click.BadParameter(f"Unknown UI mode: {name}")
 
@@ -131,13 +132,11 @@ def run(command: str, ui_mode: str, save: bool):
       console-guard run "npm run dev"
       console-guard run "python app.py" --ui dashboard
     """
-    detector = ErrorDetector()
-    ui       = _make_ui(ui_mode, detector)
+    project = detect_project()
+    detector = ErrorDetector(language_hint=project.language)
+    ui       = _make_ui(ui_mode, detector, project=project)
 
-    if isinstance(ui, StreamUI):
-        ui.start()
-    else:
-        ui.start()
+    ui.start()
 
     proc = subprocess.Popen(
         command,
@@ -196,13 +195,11 @@ def pipe(ui_mode: str, save: bool):
         console.print("[red]No piped input detected.[/red] Use like: [cyan]your-cmd 2>&1 | console-guard pipe[/cyan]")
         sys.exit(1)
 
-    detector = ErrorDetector()
-    ui       = _make_ui(ui_mode, detector)
+    project = detect_project()
+    detector = ErrorDetector(language_hint=project.language)
+    ui       = _make_ui(ui_mode, detector, project=project)
 
-    if isinstance(ui, StreamUI):
-        ui.start()
-    else:
-        ui.start()
+    ui.start()
 
     try:
         _process_stream(sys.stdin, "pipe", detector, ui)

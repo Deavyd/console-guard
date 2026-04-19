@@ -54,6 +54,39 @@ Open the latest saved session summary.
 console-guard last
 ```
 
+## Smart detection
+
+At startup, `console-guard` scans the current directory and auto-detects the runtime, framework, package manager, and version when it can. The detected context is shown in the terminal header so the session starts with the right project signal immediately.
+
+```text
+✦ Node.js · Next.js · pnpm  │  next dev
+```
+
+| Detected | How |
+| --- | --- |
+| Node.js | `package.json` |
+| Python | `requirements.txt`, `pyproject.toml`, or `setup.py` |
+| Go | `go.mod` |
+| Rust | `Cargo.toml` |
+| Ruby | `Gemfile` |
+| PHP | `composer.json` |
+| Java / Kotlin | `pom.xml`, `build.gradle`, or `build.gradle.kts` |
+| Next.js | `next` in `package.json` dependencies |
+| Vite | `vite` in `package.json` dependencies |
+| Express | `express` in `package.json` dependencies |
+| NestJS | `@nestjs/core` in `package.json` dependencies |
+| Remix | `@remix-run/dev` in `package.json` dependencies |
+| Nuxt | `nuxt` in `package.json` dependencies |
+| SvelteKit | `@sveltejs/kit` in `package.json` dependencies |
+| Django | `django` in `requirements.txt` or `pyproject.toml` |
+| FastAPI | `fastapi` in `requirements.txt` or `pyproject.toml` |
+| Flask | `flask` in `requirements.txt` or `pyproject.toml` |
+| Package manager | `pnpm-lock.yaml`, `yarn.lock`, `package-lock.json`, `poetry.lock`, `Pipfile`, `uv.lock` |
+| Version | `.nvmrc`, `.python-version`, `engines` in `package.json`, or `requires-python` in `pyproject.toml` |
+| Dev command | `scripts.dev` or `scripts.start` in `package.json` |
+
+If nothing is detected, `console-guard` falls back to `generic` mode and runs without the extra project banner.
+
 ## UI Modes
 
 | Mode | Best for | Behavior |
